@@ -136,6 +136,11 @@ def verify_tail_checkpoints() -> tuple[fmpq, fmpq]:
 
 
 def main() -> None:
+    if not __debug__:
+        raise SystemExit(
+            "Verification requires assertions. Remove -O or -OO and unset PYTHONOPTIMIZE."
+        )
+
     ctx.prec = PRECISION_BITS
 
     verify_closed_form()

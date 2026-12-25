@@ -1,3 +1,5 @@
+include .github/ISSUE_TEMPLATE/config.yml
+include .github/ISSUE_TEMPLATE/verification-report.yml
 include .gitignore
 include DRAFT_ANNOUNCEMENT.md
 include Makefile

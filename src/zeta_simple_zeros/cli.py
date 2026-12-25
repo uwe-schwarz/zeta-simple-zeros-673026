@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from contextlib import nullcontext, redirect_stdout
 from typing import Sequence
 
 from .constants import H0, seven_point_bound, three_point_bound
 from .report import VerificationReport
-from .verify_seven import verify_seven
-from .verify_three import (
-    TARGET_DENOMINATOR as THREE_DENOMINATOR,
-    TARGET_NUMERATOR as THREE_NUMERATOR,
-    verify_three,
-)
 
 
 def _print_report(report: VerificationReport, as_json: bool) -> None:
@@ -38,11 +34,25 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    # Keep help and argument errors independent of the native Arb runtime.
+    from .verify_seven import verify_seven
+    from .verify_three import (
+        TARGET_DENOMINATOR as THREE_DENOMINATOR,
+        TARGET_NUMERATOR as THREE_NUMERATOR,
+        verify_three,
+    )
+
     reports = []
-    if args.certificate in ("three", "all"):
-        reports.append(verify_three(args.progress_every))
-    if args.certificate in ("seven", "all"):
-        reports.append(verify_seven(args.progress_every))
+    # The verifiers print progress directly. Keep it out of JSON reports.
+    progress = (
+        redirect_stdout(sys.stderr) if args.json and args.progress_every else nullcontext()
+    )
+    with progress:
+        if args.certificate in ("three", "all"):
+            reports.append(verify_three(args.progress_every))
+        if args.certificate in ("seven", "all"):
+            reports.append(verify_seven(args.progress_every))
 
     for index, report in enumerate(reports):
         if index:
